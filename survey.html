@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Slum Area Survey</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #1a202c; min-height: 100vh; }
+
+  /* Header */
+  .header { background: #1a5276; color: white; padding: 14px 16px; position: sticky; top: 0; z-index: 100; display: flex; align-items: center; justify-content: space-between; }
+  .header h1 { font-size: 16px; font-weight: 600; }
+  .header-sub { font-size: 12px; opacity: 0.75; }
+  .house-badge { background: #f39c12; color: white; padding: 4px 10px; border-radius: 20px; font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+  /* Navigation tabs */
+  .houses-bar { background: #154360; display: flex; overflow-x: auto; gap: 4px; padding: 8px 12px; -webkit-overflow-scrolling: touch; }
+  .houses-bar::-webkit-scrollbar { height: 3px; }
+  .house-tab { flex-shrink: 0; padding: 5px 12px; border-radius: 16px; font-size: 12px; font-weight: 600; cursor: pointer; border: 1.5px solid rgba(255,255,255,0.3); color: rgba(255,255,255,0.7); background: transparent; transition: all 0.2s; }
+  .house-tab.active { background: #f39c12; color: white; border-color: #f39c12; }
+  .house-tab.done { background: #27ae60; color: white; border-color: #27ae60; }
+
+  /* Section tabs */
+  .sections-bar { background: white; border-bottom: 2px solid #e2e8f0; display: flex; overflow-x: auto; gap: 0; -webkit-overflow-scrolling: touch; }
+  .sections-bar::-webkit-scrollbar { display: none; }
+  .section-tab { flex-shrink: 0; padding: 10px 14px; font-size: 11px; font-weight: 600; cursor: pointer; color: #718096; border-bottom: 2.5px solid transparent; margin-bottom: -2px; transition: all 0.15s; text-transform: uppercase; letter-spacing: 0.3px; }
+  .section-tab.active { color: #1a5276; border-bottom-color: #1a5276; }
+  .section-tab.filled { color: #27ae60; }
+  .section-tab.filled.active { color: #1a5276; border-bottom-color: #1a5276; }
+
+  /* Content */
+  .content { padding: 16px; max-width: 720px; margin: 0 auto; }
+  .section-panel { display: none; }
+  .section-panel.active { display: block; }
+  .section-title { font-size: 15px; font-weight: 700; color: #1a5276; margin-bottom: 16px; padding-bottom: 8px; border-bottom: 2px solid #bee3f8; }
+
+  /* Questions */
+  .question { background: white; border-radius: 10px; padding: 14px; margin-bottom: 12px; border: 1.5px solid #e2e8f0; }
+  .question-text { font-size: 13px; font-weight: 600; color: #2d3748; margin-bottom: 10px; line-height: 1.4; }
+  .q-num { color: #1a5276; margin-right: 4px; }
+
+  /* Options */
+  .options { display: flex; flex-direction: column; gap: 6px; }
+  .opt-label { display: flex; align-items: center; gap: 8px; padding: 7px 10px; border-radius: 7px; border: 1.5px solid #e2e8f0; cursor: pointer; font-size: 13px; color: #4a5568; transition: all 0.15s; }
+  .opt-label:hover { border-color: #90cdf4; background: #ebf8ff; }
+  .opt-label input[type=checkbox], .opt-label input[type=radio] { width: 16px; height: 16px; accent-color: #1a5276; flex-shrink: 0; }
+  .opt-label.checked { border-color: #1a5276; background: #ebf8ff; color: #1a5276; font-weight: 500; }
+
+  /* Text input for "Other" */
+  .other-input { width: 100%; margin-top: 6px; padding: 8px 10px; border: 1.5px solid #e2e8f0; border-radius: 7px; font-size: 13px; font-family: inherit; }
+  .other-input:focus { outline: none; border-color: #1a5276; }
+
+  /* Open ended */
+  .open-textarea { width: 100%; padding: 10px; border: 1.5px solid #e2e8f0; border-radius: 7px; font-size: 13px; font-family: inherit; min-height: 80px; resize: vertical; line-height: 1.5; }
+  .open-textarea:focus { outline: none; border-color: #1a5276; }
+  .open-subsection { font-size: 12px; font-weight: 700; color: #718096; text-transform: uppercase; letter-spacing: 0.5px; margin: 16px 0 10px; }
+
+  /* Navigation buttons */
+  .nav-row { display: flex; gap: 10px; margin-top: 16px; margin-bottom: 24px; }
+  .btn { padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 600; cursor: pointer; border: none; flex: 1; }
+  .btn-prev { background: #e2e8f0; color: #4a5568; }
+  .btn-next { background: #1a5276; color: white; }
+  .btn-save { background: #27ae60; color: white; }
+  .btn:active { opacity: 0.85; }
+
+  /* Summary / Data page */
+  .summary-page { display: none; }
+  .summary-page.active { display: block; }
+  .summary-header { background: #1a5276; color: white; padding: 14px 16px; text-align: center; }
+  .summary-header h2 { font-size: 16px; margin-bottom: 4px; }
+  .data-table-wrap { overflow-x: auto; margin: 12px; background: white; border-radius: 10px; border: 1.5px solid #e2e8f0; }
+  .data-table { width: 100%; border-collapse: collapse; font-size: 11px; min-width: 600px; }
+  .data-table th { background: #1a5276; color: white; padding: 8px 10px; text-align: left; font-size: 11px; white-space: nowrap; }
+  .data-table td { padding: 7px 10px; border-bottom: 1px solid #f0f4f8; vertical-align: top; line-height: 1.3; }
+  .data-table tr:nth-child(even) { background: #f7fafc; }
+  .export-row { display: flex; gap: 10px; padding: 12px; flex-wrap: wrap; }
+  .export-btn { padding: 10px 16px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; border: none; }
+  .btn-csv { background: #27ae60; color: white; }
+  .btn-view { background: #1a5276; color: white; }
+  .btn-back { background: #e2e8f0; color: #4a5568; }
+  .house-status { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; background: white; border-bottom: 1px solid #e2e8f0; }
+  .status-pill { padding: 4px 10px; border-radius: 14px; font-size: 11px; font-weight: 600; }
+  .status-done { background: #c6f6d5; color: #276749; }
+  .status-partial { background: #fefcbf; color: #744210; }
+  .status-empty { background: #fed7d7; color: #742a2a; }
+  .progress-bar-wrap { background: #e2e8f0; border-radius: 10px; height: 6px; margin: 8px 0 0; }
+  .progress-bar { background: #27ae60; height: 6px; border-radius: 10px; transition: width 0.3s; }
+  .progress-text { font-size: 11px; color: #718096; text-align: right; }
+</style>
+</head>
+<body>
+
+<div id="mainApp">
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="h1" style="font-size:15px;font-weight:700;color:white;">🏘️ Slum Area Survey</div>
+      <div class="header-sub" id="houseLabel">House 1 of 10</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <span class="house-badge" id="progressBadge">0%</span>
+      <button class="export-btn btn-view" style="padding:6px 12px;font-size:12px;" onclick="showSummary()">📊 Data</button>
+    </div>
+  </div>
+
+  <!-- House selector -->
+  <div class="houses-bar" id="housesBar"></div>
+
+  <!-- Section tabs -->
+  <div class="sections-bar" id="sectionsBar"></div>
+
+  <!-- Content area -->
+  <div class="content" id="contentArea"></div>
+</div>
+
+<!-- Summary page -->
+<div class="summary-page" id="summaryPage">
+  <div class="summary-header">
+    <h2>📊 Survey Data — All Houses</h2>
+    <div style="font-size:12px;opacity:0.8;" id="summaryMeta"></div>
+  </div>
+  <div class="export-row">
+    <button class="export-btn btn-back" onclick="hideSummary()">← Back to Survey</button>
+    <button class="export-btn btn-csv" onclick="exportCSV()">⬇ Export CSV</button>
+    <button class="export-btn" style="background:#e67e22;color:white;" onclick="clearAll()">🗑 Clear All</button>
+  </div>
+  <div class="house-status" id="houseStatus"></div>
+  <div class="data-table-wrap">
+    <table class="data-table" id="dataTable">
+      <thead id="tableHead"></thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const SECTIONS = [
+  { id:'s1', label:'Healthcare', questions:[
+    { id:'s1q1', text:'Where do you go when someone is sick?', type:'multi', opts:['Government hospital','Private clinic','Pharmacy','Traditional healer','No treatment'] },
+    { id:'s1q2', text:'How far is the nearest hospital/clinic?', type:'single', opts:['Less than 1 km','1–3 km','More than 3 km'] },
+    { id:'s1q3', text:'Have you ever avoided treatment because of money?', type:'single', opts:['Yes','No'] },
+    { id:'s1q4', text:'Common health problems faced here:', type:'multi', opts:['Fever','Stomach infection','Breathing problems','Skin diseases','Malnutrition','Other'] },
+    { id:'s1q5', text:'Do children get vaccines/checkups regularly?', type:'single', opts:['Yes','No','Not sure'] },
+    { id:'s1q6', text:'Is healthcare easily available for pregnant women and elderly?', type:'single', opts:['Easily available','Difficult','Not available'] },
+    { id:'s1q7', text:'Are medical camps organized in this area?', type:'single', opts:['Frequently','Sometimes','Rarely','Never'] },
+  ]},
+  { id:'s2', label:'Education', questions:[
+    { id:'s2q1', text:'Do all children go to school?', type:'single', opts:['Yes','No'] },
+    { id:'s2q2', text:'Main reason children miss school:', type:'multi', opts:['Fees','Work','Distance','Safety issues','Family work','Lack of interest','Other'] },
+    { id:'s2q3', text:'Which type of school do children attend?', type:'multi', opts:['Government school','Private school','NGO school'] },
+    { id:'s2q4', text:'Do children have books, uniforms, and stationery?', type:'single', opts:['Yes','No','Partially'] },
+    { id:'s2q5', text:'Is there a proper place to study at home?', type:'single', opts:['Yes','No'] },
+    { id:'s2q6', text:'Do children have internet/mobile access for studies?', type:'single', opts:['Yes','No','Sometimes'] },
+    { id:'s2q7', text:'Can girls continue education safely?', type:'single', opts:['Yes','No','Sometimes'] },
+    { id:'s2q8', text:'Which education benefits do families receive?', type:'multi', opts:['Mid-day meal','Scholarships','Free books/uniforms','Not aware','No benefits'] },
+  ]},
+  { id:'s3', label:'Employment', questions:[
+    { id:'s3q1', text:'Main source of income:', type:'multi', opts:['Daily wage work','Construction work','Domestic work','Factory work','Small business','Other'] },
+    { id:'s3q2', text:'Income type:', type:'single', opts:['Regular','Seasonal/Irregular'] },
+    { id:'s3q3', text:'Is the income enough for family needs?', type:'single', opts:['Yes','No','Sometimes'] },
+    { id:'s3q4', text:'Have work opportunities reduced recently?', type:'single', opts:['Yes','No'] },
+    { id:'s3q5', text:'Do women contribute to family income?', type:'single', opts:['Yes','No'] },
+    { id:'s3q6', text:'Can youth find stable jobs easily?', type:'single', opts:['Easily','With difficulty','Not at all'] },
+    { id:'s3q7', text:'Is there any skill-training center nearby?', type:'single', opts:['Yes','No','Not aware'] },
+    { id:'s3q8', text:'Effect of rising prices on family:', type:'single', opts:['Severe','Moderate','Very little'] },
+  ]},
+  { id:'s4', label:'Sanitation', questions:[
+    { id:'s4q1', text:'Toilet facility used:', type:'single', opts:['Private toilet','Shared toilet','Open defecation'] },
+    { id:'s4q2', text:'Availability of clean drinking water:', type:'single', opts:['Always','Sometimes','Rarely','Never'] },
+    { id:'s4q3', text:'Is there a proper drainage system?', type:'single', opts:['Yes','No','Partially'] },
+    { id:'s4q4', text:'How is garbage disposed?', type:'multi', opts:['Municipal collection','Community dumping','Burning','Open dumping'] },
+    { id:'s4q5', text:'Is garbage collected regularly?', type:'single', opts:['Daily','Sometimes','Rarely','Never'] },
+    { id:'s4q6', text:'Problems with mosquitoes, dirty drains, or bad smell?', type:'single', opts:['Yes','No','Sometimes'] },
+    { id:'s4q7', text:'Any waterborne diseases recently?', type:'single', opts:['Yes','No'] },
+  ]},
+  { id:'s5', label:'Housing', questions:[
+    { id:'s5q1', text:'Type of house:', type:'single', opts:['Temporary (Kutcha)','Semi-permanent','Permanent (Pucca)'] },
+    { id:'s5q2', text:'Is electricity available regularly?', type:'single', opts:['Yes','No','Sometimes'] },
+    { id:'s5q3', text:'Are roads usable during monsoon?', type:'single', opts:['Yes','No','Partially'] },
+    { id:'s5q4', text:'Does waterlogging happen near houses?', type:'single', opts:['Frequently','Sometimes','Never'] },
+    { id:'s5q5', text:'Do people feel safe at night?', type:'single', opts:['Yes','No','Sometimes'] },
+    { id:'s5q6', text:'Is public transport easily available?', type:'single', opts:['Yes','No','Limited'] },
+  ]},
+  { id:'s6', label:'Youth', questions:[
+    { id:'s6q1', text:'Are there safe places for children to play?', type:'single', opts:['Yes','No'] },
+    { id:'s6q2', text:'Is child labor seen here?', type:'single', opts:['Frequently','Sometimes','Rarely','Never'] },
+    { id:'s6q3', text:'Are sports or recreational activities available?', type:'single', opts:['Yes','No'] },
+    { id:'s6q4', text:'Exposure to alcohol, tobacco, or drugs nearby:', type:'single', opts:['Frequently','Sometimes','Rarely','Never'] },
+    { id:'s6q5', text:'Are good teachers/mentors available for youth?', type:'single', opts:['Yes','No','Very few'] },
+    { id:'s6q6', text:'Access to computer or vocational training:', type:'single', opts:['Yes','No'] },
+    { id:'s6q7', text:'Do girls get equal encouragement?', type:'single', opts:['Yes','No','Sometimes'] },
+    { id:'s6q8', text:'Are children motivated toward higher education/careers?', type:'single', opts:['Yes','No','Mixed response'] },
+  ]},
+  { id:'s7', label:'Schemes', questions:[
+    { id:'s7q1', text:'Does the family have a ration card?', type:'single', opts:['Yes','No'] },
+    { id:'s7q2', text:'Are people aware of Ayushman Bharat?', type:'single', opts:['Yes','No'] },
+    { id:'s7q3', text:'Has the family benefited from housing schemes?', type:'single', opts:['Yes','No'] },
+    { id:'s7q4', text:'Have educational scheme benefits been received?', type:'single', opts:['Yes','No','Not aware'] },
+    { id:'s7q5', text:'Is there a Jan Dhan bank account?', type:'single', opts:['Yes','No'] },
+    { id:'s7q6', text:'Is it difficult to get government benefits?', type:'single', opts:['Yes','No'] },
+    { id:'s7q7', text:'Do NGOs/government officers visit this area?', type:'single', opts:['Frequently','Sometimes','Rarely','Never'] },
+    { id:'s7q8', text:'Are people aware of how to apply for schemes?', type:'single', opts:['Yes','No','Limited awareness'] },
+  ]},
+  { id:'s8', label:'Environment', questions:[
+    { id:'s8q1', text:'Is the area clean?', type:'single', opts:['Yes','No','Partially'] },
+    { id:'s8q2', text:'Are there open garbage dumps nearby?', type:'single', opts:['Yes','No'] },
+    { id:'s8q3', text:'Is air pollution or smoke a problem?', type:'single', opts:['Yes','No','Sometimes'] },
+    { id:'s8q4', text:'Are drains cleaned regularly?', type:'single', opts:['Yes','No','Rarely'] },
+    { id:'s8q5', text:'Does waterlogging happen during heavy rain?', type:'single', opts:['Frequently','Sometimes','Never'] },
+    { id:'s8q6', text:'Are there enough trees or green spaces nearby?', type:'single', opts:['Yes','No'] },
+    { id:'s8q7', text:'Do people participate in cleanliness activities?', type:'single', opts:['Frequently','Sometimes','Rarely','Never'] },
+    { id:'s8q8', text:'Is plastic or waste burning common?', type:'single', opts:['Yes','No'] },
+  ]},
+  { id:'s9', label:'Open Q', questions:[
+    { id:'s9_asp', text:'Aspirations & Future Dreams', type:'open_group', items:[
+      {id:'s9q1', text:'What future do you want for your children?'},
+      {id:'s9q2', text:"What is your family's biggest dream?"},
+      {id:'s9q3', text:'Which skill or work would you like to learn if given support?'},
+      {id:'s9q4', text:'What does a better life mean to you?'},
+      {id:'s9q5', text:'What difficulties do you not want your children to face again?'},
+    ]},
+    { id:'s9_women', text:"Women's Challenges", type:'open_group', items:[
+      {id:'s9q6', text:'What are the biggest problems faced by women here?'},
+      {id:'s9q7', text:'What safety, health, or sanitation problems do women face?'},
+      {id:'s9q8', text:'What support can help women become independent?'},
+      {id:'s9q9', text:'Do girls and boys get equal opportunities? Why?'},
+      {id:'s9q10', text:"What changes can improve women's lives the most?"},
+    ]},
+    { id:'s9_youth', text:'Youth Issues', type:'open_group', items:[
+      {id:'s9q11', text:'What problems affect youth the most here?'},
+      {id:'s9q12', text:'What opportunities are missing for young people?'},
+      {id:'s9q13', text:'Which activities keep children and youth engaged positively?'},
+      {id:'s9q14', text:'Why do some young people leave school or jobs?'},
+      {id:'s9q15', text:'What changes can help youth build a better future?'},
+    ]},
+    { id:'s9_social', text:'Social Support & Relationships', type:'open_group', items:[
+      {id:'s9q16', text:'Do people help each other during emergencies?'},
+      {id:'s9q17', text:'What conflicts are common here?'},
+      {id:'s9q18', text:'Whom do people approach when problems arise?'},
+      {id:'s9q19', text:'What strengths do people here have despite difficulties?'},
+      {id:'s9q20', text:'Why do people continue living here despite challenges?'},
+    ]},
+    { id:'s9_govt', text:'Government & Services', type:'open_group', items:[
+      {id:'s9q21', text:'Which government service needs the most improvement?'},
+      {id:'s9q22', text:'What difficulties are faced while getting government benefits?'},
+      {id:'s9q23', text:"Do authorities listen to people's problems? Why or why not?"},
+      {id:'s9q24', text:'What should the government improve immediately?'},
+      {id:'s9q25', text:'What changes have you noticed in this area over the years?'},
+    ]},
+    { id:'s9_mental', text:'Mental & Emotional Well-being', type:'open_group', items:[
+      {id:'s9q26', text:'What causes the most stress in daily life?'},
+      {id:'s9q27', text:"What worries parents most about their children's future?"},
+      {id:'s9q28', text:'Where do families seek emotional support during difficult times?'},
+      {id:'s9q29', text:'Do people feel hopeful about improving their lives?'},
+      {id:'s9q30', text:'What gives people strength during hardships?'},
+    ]},
+    { id:'s9_final', text:'Final Questions', type:'open_group', items:[
+      {id:'s9q31', text:'What is the biggest problem in this area?'},
+      {id:'s9q32', text:'If you could change one thing immediately, what would it be?'},
+      {id:'s9q33', text:'What message would you like to give to the government or society?'},
+      {id:'s9q34', text:'What gives you hope for the future?'},
+    ]},
+  ]},
+];
+
+const NUM_HOUSES = 30;
+let currentHouse = 1;
+let currentSection = 0;
+
+function storageKey(house) { return `survey_house_${house}`; }
+
+function loadHouseData(house) {
+  try { return JSON.parse(localStorage.getItem(storageKey(house))) || {}; }
+  catch(e) { return {}; }
+}
+
+function saveHouseData(house, data) {
+  localStorage.setItem(storageKey(house), JSON.stringify(data));
+}
+
+function getOrCreate(house) {
+  return loadHouseData(house);
+}
+
+function collectCurrentAnswers(house) {
+  const data = loadHouseData(house);
+  const sec = SECTIONS[currentSection];
+  
+  if (sec.id === 's9') {
+    sec.questions.forEach(grp => {
+      if (grp.type === 'open_group') {
+        grp.items.forEach(item => {
+          const el = document.getElementById('input_' + item.id);
+          if (el) data[item.id] = el.value;
+        });
+      }
+    });
+  } else {
+    sec.questions.forEach(q => {
+      if (q.type === 'single') {
+        const sel = document.querySelector(`input[name="${q.id}_${house}"]:checked`);
+        data[q.id] = sel ? sel.value : '';
+      } else if (q.type === 'multi') {
+        const checked = [...document.querySelectorAll(`input[name="${q.id}_${house}"]:checked`)].map(x => x.value);
+        const other = document.getElementById(`other_${q.id}`);
+        if (other && other.value.trim()) checked.push('Other: ' + other.value.trim());
+        data[q.id] = checked.join('; ');
+      }
+    });
+  }
+  saveHouseData(house, data);
+}
+
+function renderHousesBar() {
+  const bar = document.getElementById('housesBar');
+  bar.innerHTML = '';
+  for (let h = 1; h <= NUM_HOUSES; h++) {
+    const d = loadHouseData(h);
+    const filledSections = SECTIONS.filter(s => {
+      if (s.id === 's9') return s.questions.some(g => g.items && g.items.some(i => d[i.id] && d[i.id].trim()));
+      return s.questions.some(q => d[q.id] && d[q.id] !== '');
+    }).length;
+    const cls = filledSections >= SECTIONS.length ? 'done' : (filledSections > 0 ? 'partial' : '');
+    const tab = document.createElement('div');
+    tab.className = 'house-tab ' + cls + (h === currentHouse ? ' active' : '');
+    tab.textContent = 'H' + h;
+    tab.onclick = () => switchHouse(h);
+    bar.appendChild(tab);
+  }
+}
+
+function renderSectionsBar() {
+  const bar = document.getElementById('sectionsBar');
+  bar.innerHTML = '';
+  const data = loadHouseData(currentHouse);
+  SECTIONS.forEach((sec, i) => {
+    let hasFill = false;
+    if (sec.id === 's9') {
+      hasFill = sec.questions.some(g => g.items && g.items.some(item => data[item.id] && data[item.id].trim()));
+    } else {
+      hasFill = sec.questions.some(q => data[q.id] && data[q.id] !== '');
+    }
+    const tab = document.createElement('div');
+    tab.className = 'section-tab' + (i === currentSection ? ' active' : '') + (hasFill ? ' filled' : '');
+    tab.textContent = sec.label;
+    tab.onclick = () => switchSection(i);
+    bar.appendChild(tab);
+  });
+}
+
+function renderContent() {
+  const area = document.getElementById('contentArea');
+  const sec = SECTIONS[currentSection];
+  const data = loadHouseData(currentHouse);
+
+  let html = `<div class="section-panel active"><div class="section-title">Section ${currentSection+1}: ${sec.label}</div>`;
+
+  if (sec.id === 's9') {
+    sec.questions.forEach(grp => {
+      if (grp.type === 'open_group') {
+        html += `<div class="open-subsection">${grp.text}</div>`;
+        grp.items.forEach((item, qi) => {
+          const val = data[item.id] || '';
+          html += `<div class="question">
+            <div class="question-text"><span class="q-num">${qi+1}.</span>${item.text}</div>
+            <textarea class="open-textarea" id="input_${item.id}" placeholder="Write answer here...">${val}</textarea>
+          </div>`;
+        });
+      }
+    });
+  } else {
+    sec.questions.forEach((q, qi) => {
+      html += `<div class="question"><div class="question-text"><span class="q-num">${qi+1}.</span>${q.text}</div><div class="options">`;
+      if (q.type === 'single') {
+        q.opts.forEach(opt => {
+          const checked = data[q.id] === opt ? 'checked' : '';
+          html += `<label class="opt-label ${checked ? 'checked' : ''}">
+            <input type="radio" name="${q.id}_${currentHouse}" value="${opt}" ${checked} onchange="onOptChange(this)"> ${opt}
+          </label>`;
+        });
+      } else {
+        const vals = (data[q.id] || '').split('; ');
+        q.opts.forEach(opt => {
+          if (opt === 'Other') {
+            const otherVal = vals.find(v => v.startsWith('Other: '));
+            const isChecked = !!otherVal;
+            const otherText = otherVal ? otherVal.replace('Other: ','') : '';
+            html += `<label class="opt-label ${isChecked ? 'checked' : ''}">
+              <input type="checkbox" name="${q.id}_${currentHouse}" value="Other" ${isChecked ? 'checked' : ''} onchange="onOptChange(this)"> Other
+            </label>
+            <input class="other-input" id="other_${q.id}" placeholder="Specify..." value="${otherText}" style="display:${isChecked?'block':'none'}" oninput="collectCurrentAnswers(${currentHouse})">`;
+          } else {
+            const isChecked = vals.includes(opt);
+            html += `<label class="opt-label ${isChecked ? 'checked' : ''}">
+              <input type="checkbox" name="${q.id}_${currentHouse}" value="${opt}" ${isChecked ? 'checked' : ''} onchange="onOptChange(this)"> ${opt}
+            </label>`;
+          }
+        });
+      }
+      html += `</div></div>`;
+    });
+  }
+
+  const isFirst = currentSection === 0;
+  const isLast = currentSection === SECTIONS.length - 1;
+  html += `<div class="nav-row">`;
+  if (!isFirst) html += `<button class="btn btn-prev" onclick="prevSection()">← Prev</button>`;
+  if (!isLast) html += `<button class="btn btn-next" onclick="nextSection()">Next →</button>`;
+  if (isLast) html += `<button class="btn btn-save" onclick="saveAndComplete()">✓ Save House ${currentHouse}</button>`;
+  html += `</div></div>`;
+
+  area.innerHTML = html;
+  
+  // Wire up checkboxes for Other field toggle
+  if (sec.id !== 's9') {
+    sec.questions.forEach(q => {
+      if (q.opts.includes('Other')) {
+        const otherCb = document.querySelector(`input[name="${q.id}_${currentHouse}"][value="Other"]`);
+        const otherInp = document.getElementById(`other_${q.id}`);
+        if (otherCb && otherInp) {
+          otherCb.addEventListener('change', () => {
+            otherInp.style.display = otherCb.checked ? 'block' : 'none';
+          });
+        }
+      }
+    });
+  }
+
+  updateProgress();
+}
+
+function onOptChange(el) {
+  const lbl = el.closest('.opt-label');
+  if (lbl) {
+    if (el.type === 'radio') {
+      document.querySelectorAll(`input[name="${el.name}"]`).forEach(r => {
+        r.closest('.opt-label').classList.remove('checked');
+      });
+      lbl.classList.add('checked');
+    } else {
+      lbl.classList.toggle('checked', el.checked);
+    }
+  }
+  collectCurrentAnswers(currentHouse);
+  renderSectionsBar();
+}
+
+function switchSection(i) {
+  collectCurrentAnswers(currentHouse);
+  currentSection = i;
+  renderSectionsBar();
+  renderContent();
+  window.scrollTo(0, 0);
+}
+
+function switchHouse(h) {
+  collectCurrentAnswers(currentHouse);
+  currentHouse = h;
+  currentSection = 0;
+  document.getElementById('houseLabel').textContent = `House ${h} of 30`;
+  renderHousesBar();
+  renderSectionsBar();
+  renderContent();
+  window.scrollTo(0, 0);
+}
+
+function prevSection() {
+  collectCurrentAnswers(currentHouse);
+  if (currentSection > 0) switchSection(currentSection - 1);
+}
+
+function nextSection() {
+  collectCurrentAnswers(currentHouse);
+  if (currentSection < SECTIONS.length - 1) switchSection(currentSection + 1);
+}
+
+function saveAndComplete() {
+  collectCurrentAnswers(currentHouse);
+  renderHousesBar();
+  alert(`✅ House ${currentHouse} data saved!`);
+  if (currentHouse < NUM_HOUSES) {
+    switchHouse(currentHouse + 1);
+  }
+}
+
+function updateProgress() {
+  let total = 0, filled = 0;
+  for (let h = 1; h <= NUM_HOUSES; h++) {
+    const d = loadHouseData(h);
+    SECTIONS.forEach(sec => {
+      if (sec.id === 's9') {
+        sec.questions.forEach(g => g.items && g.items.forEach(item => {
+          total++; if (d[item.id] && d[item.id].trim()) filled++;
+        }));
+      } else {
+        sec.questions.forEach(q => { total++; if (d[q.id] && d[q.id] !== '') filled++; });
+      }
+    });
+  }
+  const pct = total > 0 ? Math.round(filled/total*100) : 0;
+  document.getElementById('progressBadge').textContent = pct + '%';
+}
+
+// --- Summary / Export ---
+function getAllQuestionIds() {
+  const ids = [];
+  SECTIONS.forEach(sec => {
+    if (sec.id === 's9') {
+      sec.questions.forEach(g => g.items && g.items.forEach(item => ids.push({id: item.id, text: item.text})));
+    } else {
+      sec.questions.forEach(q => ids.push({id: q.id, text: q.text}));
+    }
+  });
+  return ids;
+}
+
+function showSummary() {
+  collectCurrentAnswers(currentHouse);
+  document.getElementById('mainApp').style.display = 'none';
+  document.getElementById('summaryPage').classList.add('active');
+
+  const qids = getAllQuestionIds();
+  let filled = 0, total = NUM_HOUSES * qids.length;
+
+  // House status pills
+  const statusDiv = document.getElementById('houseStatus');
+  statusDiv.innerHTML = '<strong style="font-size:12px;align-self:center;">Houses:</strong>';
+  for (let h = 1; h <= NUM_HOUSES; h++) {
+    const d = loadHouseData(h);
+    const hFilled = qids.filter(q => d[q.id] && d[q.id].trim()).length;
+    filled += hFilled;
+    const cls = hFilled >= qids.length ? 'status-done' : hFilled > 0 ? 'status-partial' : 'status-empty';
+    const label = hFilled >= qids.length ? '✓' : hFilled > 0 ? '~' : '✗';
+    statusDiv.innerHTML += `<span class="status-pill ${cls}">H${h} ${label} (${hFilled}/${qids.length})</span>`;
+  }
+
+  document.getElementById('summaryMeta').textContent = `${filled}/${total} answers filled across ${NUM_HOUSES} houses`;
+
+  // Table
+  const thead = document.getElementById('tableHead');
+  const tbody = document.getElementById('tableBody');
+  thead.innerHTML = '<tr><th>#</th><th>Question</th>' + Array.from({length:30},(_,i)=>`<th>H${i+1}</th>`).join('') + '</tr>';
+  tbody.innerHTML = '';
+  qids.forEach((q, i) => {
+    let row = `<tr><td style="color:#718096;font-size:10px;">${i+1}</td><td style="max-width:180px;word-break:break-word;">${q.text}</td>`;
+    for (let h = 1; h <= NUM_HOUSES; h++) {
+      const d = loadHouseData(h);
+      const val = d[q.id] || '';
+      row += `<td style="max-width:100px;word-break:break-word;">${val || '<span style="color:#ccc">—</span>'}</td>`;
+    }
+    row += '</tr>';
+    tbody.innerHTML += row;
+  });
+}
+
+function hideSummary() {
+  document.getElementById('mainApp').style.display = 'block';
+  document.getElementById('summaryPage').classList.remove('active');
+}
+
+function exportCSV() {
+  const qids = getAllQuestionIds();
+  const header = ['Question', ...Array.from({length:30},(_,i)=>`House_${i+1}`)];
+  const rows = [header];
+  qids.forEach(q => {
+    const row = ['"' + q.text.replace(/"/g,'""') + '"'];
+    for (let h = 1; h <= NUM_HOUSES; h++) {
+      const d = loadHouseData(h);
+      const val = (d[q.id] || '').replace(/"/g,'""');
+      row.push('"' + val + '"');
+    }
+    rows.push(row);
+  });
+  const csv = rows.map(r => r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'slum_survey_data.csv';
+  a.click();
+}
+
+function clearAll() {
+  if (!confirm('⚠️ This will delete ALL survey data for all 10 houses. Are you sure?')) return;
+  for (let h = 1; h <= NUM_HOUSES; h++) localStorage.removeItem(storageKey(h));
+  hideSummary();
+  switchHouse(1);
+}
+
+// Init
+renderHousesBar();
+renderSectionsBar();
+renderContent();
+document.getElementById('houseLabel').textContent = `House 1 of 30`;
+</script>
+</body>
+</html>
